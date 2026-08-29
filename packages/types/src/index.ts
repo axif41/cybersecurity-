@@ -1,0 +1,9 @@
+export type Plan = 'FREE' | 'BASIC' | 'PLUS' | 'PRO' | 'ULTRA' | 'SUPER_ULTRA';
+export type User = { id: string; email: string; name: string | null; plan: Plan; createdAt: string };
+export type MessageRole = 'USER' | 'ASSISTANT' | 'SYSTEM';
+export type Message = { id: string; sessionId: string; role: MessageRole; content: string; createdAt: string };
+export type ChatSession = { id: string; title: string | null; messages?: Message[]; createdAt: string };
+export type GeneratedAssetType = 'PDF' | 'DIAGRAM' | 'PPTX' | 'XLSX' | 'MP3' | 'VIDEO' | 'QUIZ' | 'FLASHCARDS';
+export type GeneratedAsset = { id: string; type: GeneratedAssetType; title: string; url: string; createdAt: string };
+export type AuthResponse = { accessToken: string; user: User };
+export type ApiError = { statusCode: number; message: string | string[]; error?: string };

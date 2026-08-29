@@ -1,0 +1,138 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum Plan { FREE BASIC PLUS PRO ULTRA SUPER_ULTRA }
+enum AuthProvider { EMAIL GOOGLE }
+enum MessageRole { USER ASSISTANT SYSTEM }
+enum AssetType { PDF DIAGRAM PPTX XLSX MP3 VIDEO QUIZ FLASHCARDS }
+enum SubscriptionStatus { INACTIVE CREATED AUTHENTICATED ACTIVE PENDING HALTED CANCELLED COMPLETED EXPIRED }
+
+model User {
+  id String @id @default(cuid())
+  email String @unique
+  name String?
+  passwordHash String?
+  provider AuthProvider @default(EMAIL)
+  providerId String?
+  plan Plan @default(FREE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sessions ChatSession[]
+  assets GeneratedAsset[]
+  subscriptions Subscription[]
+  usageCounters UsageCounter[]
+  progress TopicProgress[]
+  otpCodes OtpCode[]
+}
+
+model OtpCode {
+  id String @id @default(cuid())
+  userId String
+  codeHash String
+  expiresAt DateTime
+  consumedAt DateTime?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId, expiresAt])
+}
+
+model ChatSession {
+  id String @id @default(cuid())
+  userId String
+  title String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages Message[]
+  assets GeneratedAsset[]
+  @@index([userId, updatedAt])
+}
+
+model Message {
+  id String @id @default(cuid())
+  sessionId String
+  role MessageRole
+  content String @db.Text
+  createdAt DateTime @default(now())
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  @@index([sessionId, createdAt])
+}
+
+model GeneratedAsset {
+  id String @id @default(cuid())
+  userId String
+  sessionId String?
+  type AssetType
+  title String
+  storageKey String
+  url String
+  metadata Json?
+  createdAt DateTime @default(now())
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session ChatSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
+  @@index([userId, createdAt])
+}
+
+model Subscription {
+  id String @id @default(cuid())
+  userId String
+  plan Plan
+  providerSubscriptionId String @unique
+  status SubscriptionStatus
+  currentPeriodStart DateTime?
+  currentPeriodEnd DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model UsageCounter {
+  id String @id @default(cuid())
+  userId String
+  key String
+  periodStart DateTime
+  periodEnd DateTime
+  count Int @default(0)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@unique([userId, key, periodStart])
+}
+
+model CurriculumTrack {
+  id String @id @default(cuid())
+  slug String @unique
+  title String
+  description String
+  order Int
+  topics Topic[]
+}
+
+model Topic {
+  id String @id @default(cuid())
+  trackId String
+  slug String @unique
+  title String
+  content Json?
+  order Int
+  track CurriculumTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  progress TopicProgress[]
+}
+
+model TopicProgress {
+  id String @id @default(cuid())
+  userId String
+  topicId String
+  completedAt DateTime?
+  quizScore Float?
+  updatedAt DateTime @updatedAt
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  topic Topic @relation(fields: [topicId], references: [id], onDelete: Cascade)
+  @@unique([userId, topicId])
+}
+
+model WebhookEvent {
+  id String @id
+  provider String
+  eventType String
+  processedAt DateTime @default(now())
+  payload Json
+}
